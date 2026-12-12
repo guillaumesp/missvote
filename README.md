@@ -81,8 +81,9 @@ Chaque personne choisit un pseudo. Il n'y a qu'un seul salon : tous les appareil
 
 - **Pas de serveur applicatif, pas d'hôte** : maillage complet, chaque pair garde l'état de tous les autres. Si quelqu'un part, les autres continuent sans rien avoir à élire.
 - **Mise en relation** : via des relais Nostr publics (Trystero), uniquement pour échanger les offres WebRTC chiffrées. Les votes passent ensuite directement d'appareil à appareil.
+- **Mémoire du groupe** : chaque appareil enregistre dans `localStorage` (clé `missVote_group_<annee>`) les derniers votes de chaque participant croisé, identifié par un id stable (`missVote_member_id`). À chaque arrivée, les pairs s'envoient cette mémoire : on voit donc les votes (affichés « hors ligne ») de personnes qui ne sont plus sur l'app, même sans les avoir croisées, tant qu'un appareil connecté les a en mémoire. Pour un même participant, la version la plus récente l'emporte. Ces votes comptent dans le classement commun.
 - **Résilience** : profil renvoyé à chaque nouveau venu et toutes les 10 s ; pair retiré après 35 s sans nouvelles ; reconnexion automatique au retour du réseau, au retour sur l'onglet et au rechargement (pseudo gardé dans `localStorage`, clé `missVote_profile`).
-- **Limites** : rien n'est conservé quand tout le monde est parti ; certains réseaux d'entreprise bloquent WebRTC sans serveur TURN ; prévu pour quelques dizaines de personnes connectées en même temps.
+- **Limites** : la mémoire n'est partagée qu'entre appareils connectés en même temps (pas de serveur) — si personne ne l'a en mémoire, les votes d'un absent restent invisibles ; un participant qui « Quitte » reste dans la mémoire des autres ; certains réseaux d'entreprise bloquent WebRTC sans serveur TURN ; prévu pour quelques dizaines de personnes connectées en même temps.
 
 ## Changer l'édition / les candidates
 
