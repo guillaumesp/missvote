@@ -8,7 +8,6 @@ import {
   PSEUDO_MAX,
   joinGroup,
   leaveGroup,
-  selfId,
   useGroup
 } from '../p2p/group'
 
@@ -63,7 +62,7 @@ function JoinForm({ initial, onJoin, onCancel }) {
         }}
       >
         <p className="text-sm text-[var(--color-text-muted)]">
-          Choisis un pseudo pour comparer tes notes en direct avec les personnes connectées en même temps que toi.
+          Choisis un pseudo pour comparer tes notes avec le groupe : en direct avec les personnes connectées, et avec les derniers votes enregistrés de celles qui ne sont plus sur l’app.
         </p>
 
         <label className="flex flex-col gap-1.5">
@@ -110,12 +109,16 @@ function GroupView({ group, myVotes, onEdit }) {
   const [view, setView] = useState('group') // 'group' | peerId
   const [modalCandidate, setModalCandidate] = useState(null)
 
+  // Moi, puis les connectés, puis les participants mémorisés hors ligne
   const members = useMemo(() => {
-    const others = Object.entries(group.peers)
-      .map(([id, p]) => ({ id, pseudo: p.pseudo, votes: p.votes, me: false }))
-      .sort((a, b) => a.pseudo.localeCompare(b.pseudo))
-    return [{ id: selfId, pseudo: group.profile.pseudo, votes: myVotes, me: true }, ...others]
-  }, [group.peers, group.profile.pseudo, myVotes])
+    const onlineIds = new Set(Object.values(group.peers).map((p) => p.memberId))
+    const others = Object.entries(group.members)
+      .filter(([id]) => id !== group.memberId)
+      .map(([id, m]) => ({ id, pseudo: m.pseudo, votes: m.votes, lastSeen: m.lastSeen, online: onlineIds.has(id), me: false }))
+      .sort((a, b) => Number(b.online) - Number(a.online) || a.pseudo.localeCompare(b.pseudo))
+    return [{ id: group.memberId, pseudo: group.profile.pseudo, votes: myVotes, online: true, me: true }, ...others]
+  }, [group.peers, group.members, group.memberId, group.profile.pseudo, myVotes])
+  const onlineCount = members.filter((m) => m.online).length
 
   // Si la personne affichée se déconnecte, on revient au classement du groupe
   const selected = members.find((m) => m.id === view)
@@ -126,7 +129,7 @@ function GroupView({ group, myVotes, onEdit }) {
       <Header>Groupe</Header>
 
       <div className="px-5 mt-3 flex items-center gap-2 text-xs">
-        <StatusPill status={group.status} count={members.length} />
+        <StatusPill status={group.status} count={onlineCount} />
         <span className="text-[var(--color-text-muted)] truncate">
           En tant que <strong className="text-[var(--color-text)]">{group.profile.pseudo}</strong>
         </span>
@@ -154,7 +157,16 @@ function GroupView({ group, myVotes, onEdit }) {
             👥 Groupe
           </Chip>
           {members.map((m) => (
-            <Chip key={m.id} active={current === m.id} onClick={() => setView(m.id)}>
+            <Chip
+              key={m.id}
+              active={current === m.id}
+              onClick={() => setView(m.id)}
+              title={m.online ? 'Connecté' : `Hors ligne – vu ${formatSeen(m.lastSeen)}`}
+            >
+              <span
+                className="inline-block w-1.5 h-1.5 rounded-full mr-1.5 align-middle"
+                style={{ background: m.online ? '#3DAF72' : 'var(--color-text-muted)', opacity: m.online ? 1 : 0.5 }}
+              />
               {m.me ? `${m.pseudo} (moi)` : m.pseudo}
               <span className="ml-1 opacity-60 tabular-nums">{Object.keys(m.votes).length}</span>
             </Chip>
@@ -162,11 +174,17 @@ function GroupView({ group, myVotes, onEdit }) {
         </div>
       </div>
 
-      {members.length === 1 && (
+      {onlineCount === 1 && (
         <p className="mx-5 mt-4 p-3 rounded-xl bg-[var(--color-surface-2)] text-xs text-[var(--color-text-muted)]">
           {group.status === 'searching'
             ? 'Recherche des autres participants… Ils apparaîtront ici dès qu’ils ouvriront l’onglet Groupe.'
             : 'Personne d’autre n’est connecté pour l’instant.'}
+        </p>
+      )}
+
+      {selected && !selected.online && (
+        <p className="mx-5 mt-3 p-3 rounded-xl bg-[var(--color-surface-2)] text-xs text-[var(--color-text-muted)]">
+          {selected.pseudo} n’est pas connecté·e : derniers votes connus (vu {formatSeen(selected.lastSeen)}).
         </p>
       )}
 
@@ -333,11 +351,22 @@ function Row({ rank, candidate, onOpen, children }) {
   )
 }
 
-function Chip({ active, onClick, children }) {
+function formatSeen(ts) {
+  if (!ts) return 'il y a un moment'
+  const min = Math.round((Date.now() - ts) / 60_000)
+  if (min < 1) return 'à l’instant'
+  if (min < 60) return `il y a ${min} min`
+  const h = Math.round(min / 60)
+  if (h < 24) return `il y a ${h} h`
+  return `le ${new Date(ts).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`
+}
+
+function Chip({ active, onClick, title, children }) {
   return (
     <button
       type="button"
       onClick={onClick}
+      title={title}
       className="shrink-0 px-3 py-1.5 rounded-full text-xs border transition-colors whitespace-nowrap"
       style={{
         background: active ? 'var(--color-gold)' : 'transparent',
