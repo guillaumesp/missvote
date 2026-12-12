@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import data from '../assets/candidates.json'
 import CandidateModal from '../components/CandidateModal'
+import GroupVotesDrawer from '../components/GroupVotesDrawer'
 import { NoteBadge } from '../components/ResultsTable'
 import { useVotes } from '../hooks/useVotes'
 import { NOTES, NOTE_ORDER } from '../utils/notes'
@@ -108,6 +109,7 @@ function JoinForm({ initial, onJoin, onCancel }) {
 function GroupView({ group, myVotes, onEdit }) {
   const [view, setView] = useState('group') // 'group' | peerId
   const [modalCandidate, setModalCandidate] = useState(null)
+  const [votesCandidate, setVotesCandidate] = useState(null)
 
   // Moi, puis les connectés, puis les participants mémorisés hors ligne
   const members = useMemo(() => {
@@ -190,13 +192,22 @@ function GroupView({ group, myVotes, onEdit }) {
 
       <div className="mt-3 px-3">
         {current === 'group' ? (
-          <GroupRanking members={members} onOpen={setModalCandidate} />
+          <GroupRanking members={members} onOpen={setModalCandidate} onShowVotes={setVotesCandidate} />
         ) : (
           <PersonRanking member={selected} onOpen={setModalCandidate} />
         )}
       </div>
 
       <CandidateModal candidate={modalCandidate} onClose={() => setModalCandidate(null)} />
+      <GroupVotesDrawer
+        candidate={votesCandidate}
+        members={members}
+        onClose={() => setVotesCandidate(null)}
+        onSelectMember={(id) => {
+          setVotesCandidate(null)
+          setView(id)
+        }}
+      />
     </div>
   )
 }
@@ -222,7 +233,7 @@ function StatusPill({ status, count }) {
   )
 }
 
-function GroupRanking({ members, onOpen }) {
+function GroupRanking({ members, onOpen, onShowVotes }) {
   const rows = useMemo(() => {
     return data.candidates
       .map((c) => {
@@ -258,7 +269,12 @@ function GroupRanking({ members, onOpen }) {
             {r.avg === null ? (
               <span className="text-xs text-[var(--color-text-muted)]/60 italic">Pas encore noté</span>
             ) : (
-              <div className="flex flex-col items-end gap-1">
+              <button
+                type="button"
+                onClick={() => onShowVotes(r.candidate)}
+                aria-label={`Voir qui a voté quoi pour ${r.candidate.prenom} ${r.candidate.nom}`}
+                className="flex flex-col items-end gap-1 -my-1 -mr-1 px-1.5 py-1 rounded-lg hover:bg-[var(--color-surface-2)] active:scale-95 transition"
+              >
                 <div className="flex items-center gap-2">
                   <div className="w-14 h-1.5 rounded-full bg-[var(--color-surface-2)] overflow-hidden">
                     <div
@@ -280,8 +296,9 @@ function GroupRanking({ members, onOpen }) {
                       {r.counts[k]}
                     </span>
                   ))}
+                  <span className="opacity-70">›</span>
                 </div>
-              </div>
+              </button>
             )}
           </Row>
         )
