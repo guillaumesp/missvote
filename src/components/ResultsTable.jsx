@@ -4,6 +4,7 @@ import data from '../assets/candidates.json'
 
 // Candidates retenues : les autres sont barrées dans le tableau.
 const QUALIFIEES = new Set(data.qualifiees || [])
+export const isEliminee = (id) => QUALIFIEES.size > 0 && !QUALIFIEES.has(id)
 
 // L'entête et les lignes partagent la même grille pour rester alignées.
 // L'app fait au plus 430 px de large : une seule grille compacte pour toutes les tailles.
@@ -57,7 +58,7 @@ export default function ResultsTable({ rows, onOpenPhoto, onEdit }) {
 
       <ul className="divide-y divide-[var(--color-border)]">
         {sorted.map((row) => {
-          const eliminee = QUALIFIEES.size > 0 && !QUALIFIEES.has(row.candidate.id)
+          const eliminee = isEliminee(row.candidate.id)
           const strike = eliminee ? 'line-through decoration-[var(--color-text-muted)] opacity-50' : ''
           return (
           <li

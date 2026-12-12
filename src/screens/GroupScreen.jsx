@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import data from '../assets/candidates.json'
 import CandidateModal from '../components/CandidateModal'
-import { NoteBadge } from '../components/ResultsTable'
+import { NoteBadge, isEliminee } from '../components/ResultsTable'
 import { useVotes } from '../hooks/useVotes'
 import { NOTES, NOTE_ORDER } from '../utils/notes'
 import {
@@ -321,6 +321,8 @@ function PersonRanking({ member, onOpen }) {
 }
 
 function Row({ rank, candidate, onOpen, children }) {
+  const eliminee = isEliminee(candidate.id)
+  const strike = eliminee ? 'line-through decoration-[var(--color-text-muted)] opacity-50' : ''
   return (
     <li className="grid grid-cols-[24px_36px_minmax(0,1fr)_auto] gap-2 items-center px-2 py-2.5">
       <span className="text-xs text-[var(--color-text-muted)] tabular-nums text-right">{rank ?? '–'}</span>
@@ -328,7 +330,7 @@ function Row({ rank, candidate, onOpen, children }) {
         type="button"
         onClick={() => onOpen(candidate)}
         aria-label={`Voir ${candidate.prenom} ${candidate.nom}`}
-        className="w-9 h-9 rounded-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface-2)]"
+        className={`w-9 h-9 rounded-full overflow-hidden border border-[var(--color-border)] bg-[var(--color-surface-2)] ${eliminee ? 'grayscale opacity-50' : ''}`}
       >
         {candidate.photo && (
           <img
@@ -340,7 +342,7 @@ function Row({ rank, candidate, onOpen, children }) {
           />
         )}
       </button>
-      <button type="button" onClick={() => onOpen(candidate)} className="min-w-0 text-left leading-tight">
+      <button type="button" onClick={() => onOpen(candidate)} className={`min-w-0 text-left leading-tight ${strike}`}>
         <div className="text-sm truncate">
           {candidate.prenom} <span className="text-[var(--color-text-muted)]">{candidate.nom}</span>
         </div>
